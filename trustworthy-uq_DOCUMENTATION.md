@@ -248,6 +248,7 @@ trustworthy\_uq/
 +-- data/
 |   +-- kul.py
 |   +-- nomadic.py
+|   +-- prepare\_kul.py
 |
 +-- calibration/
 |   +-- conformal.py
@@ -357,7 +358,7 @@ used by the experiments.
 
 ``` python
 dataset = uq.build\_scenario\_dataset(
-    data\_dir="data/nomadic\_dataset/ULA\_lab\_LoS",
+    data\_dir="data/nomadic\_dataset\_prepared/ULA\_lab\_LoS",
     scenario\_id=0,
 )
 ```
@@ -1633,7 +1634,7 @@ uq.predict(..., method="aSCP")
 ``` python
 from trustworthy\_uq import LocalizationUQ
 
-DATA\_DIR = "data/nomadic\_dataset/ULA\_lab\_LoS"
+DATA\_DIR = "data/nomadic\_dataset\_prepared/ULA\_lab\_LoS"
 
 uq = LocalizationUQ(
     sla\_levels=\[0.90, 0.95, 0.99]
@@ -1672,7 +1673,7 @@ print(metrics)
 ``` python
 from trustworthy\_uq import LocalizationUQ
 
-DATA\_DIR = "data/nomadic\_dataset/ULA\_lab\_LoS"
+DATA\_DIR = "data/nomadic\_dataset\_prepared/ULA\_lab\_LoS"
 
 uq = LocalizationUQ(
     sla\_levels=\[0.90, 0.95, 0.99]

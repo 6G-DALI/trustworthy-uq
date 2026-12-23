@@ -10,8 +10,43 @@ import os
 from torch.utils.data import Dataset, DataLoader
 
 
+# Accepted spellings of the augmentation methods. The ADN training code and the
+# paper script use "random_attenuation" / "no_augmentation"; the original
+# loader only accepted "random attenuation".
+_AUGMENT_ALIASES = {
+    None: None, "": None, "none": None, "no_augmentation": None, "no augmentation": None,
+    "vanilla": "vanilla",
+    "random_attenuation": "random attenuation", "random attenuation": "random attenuation",
+}
+
+
+def normalize_augment_method(augment_method):
+    """Return None, "vanilla" or "random attenuation" for any accepted spelling."""
+    key = augment_method.strip().lower() if isinstance(augment_method, str) else augment_method
+    if key not in _AUGMENT_ALIASES:
+        raise ValueError(
+            f"Invalid augmentation method {augment_method!r}. "
+            "Use 'random_attenuation', 'vanilla' or 'no_augmentation'.")
+    return _AUGMENT_ALIASES[key]
+
+
+RAW_GRID_ROWS = 4 * 251 * 251         # user_positions.npy of the public download: the dense dataset's grid
+
+
+def load_user_positions(data_dir):
+    """The positions of the users, one row each. Refuses the public KUL download, whose file holds the grid points of
+    the dense dataset: its first rows are neighbouring points 5 mm apart, not the four users."""
+    positions = np.load(os.path.join(data_dir, "user_positions.npy"))
+    if len(positions) == RAW_GRID_ROWS:
+        raise ValueError(
+            f"user_positions.npy in {data_dir} holds the {RAW_GRID_ROWS} grid points of the dense dataset, not the four "
+            "user positions. Prepare the dataset first: python -m trustworthy_uq.data.prepare_kul <source> <target>")
+    return positions
+
+
 class NomadicLocalizationDataset(Dataset):
     def __init__(self, data_dir, sample_ids, labels, augment_method=None):
+        augment_method = normalize_augment_method(augment_method)
         self.labels = labels[:, :2].astype(np.float32)
         self.sample_ids = sample_ids
         self.sample_ids_len = len(self.sample_ids)
@@ -84,6 +119,7 @@ class NomadicLocalizationDataModule(L.LightningDataModule):
         self.mode = mode
         self.sample_ids = sample_ids
 
+        augment_method = normalize_augment_method(augment_method)
         if augment_method and mode == "test_only":
             raise ValueError("Cannot augment test data.")
         if augment_method and mode == "train_nomadic":
@@ -101,7 +137,7 @@ class NomadicLocalizationDataModule(L.LightningDataModule):
             return
         self._already_setup = True
 
-        user_positions = np.load(os.path.join(self.data_dir, "user_positions.npy"))
+        user_positions = load_user_positions(self.data_dir)
         user_range = range(self.num_users) if isinstance(self.num_users, int) else self.num_users
 
         np.random.seed(42)

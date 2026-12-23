@@ -1,7 +1,7 @@
 from trustworthy_uq import LocalizationUQ
 from trustworthy_uq.data.kul import NomadicLocalizationDataModule
 
-DATA_DIR = "data/nomadic_dataset/ULA_lab_LoS"
+DATA_DIR = "data/nomadic_dataset_prepared/ULA_lab_LoS"
 ADN_CHECKPOINT = "path/to/best_model.ckpt"
 CQR_CHECKPOINT = "path/to/best_cqr_head.ckpt"
 
@@ -23,7 +23,7 @@ dm = NomadicLocalizationDataModule(
 )
 dm.setup()
 
-head, calibration, test = uq._split_dataset(dm.test_dataset)
+head, calibration, test = uq.split_dataset(dm.test_dataset)
 uq.calibrate_cqr(calibration, sla_levels=[0.90, 0.95, 0.99], save_path="cqr_calibration.json")
 metrics, predictions = uq.evaluate(test, sla_levels=[0.90, 0.95, 0.99], output_dir="output/cqr")
 print(metrics)
